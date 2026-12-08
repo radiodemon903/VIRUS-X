@@ -27,3 +27,6 @@ button span{float:right}
 .error{color:#ff7888;font-size:12px;line-height:1.5}
 footer{border-top:1px solid #35141a;font-size:9px;flex-wrap:wrap}
 @media(max-width:520px){body{padding:10px}.topbar,footer{padding:14px}.status{font-size:9px}footer{line-height:1.6}}
+form[hidden] {
+  display: none !important;
+}
