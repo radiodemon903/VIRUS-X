@@ -5,7 +5,7 @@
   and replace the value below with your own Formspree endpoint.
   Keep this endpoint private to your project and review the provider's privacy terms.
 */
-const FORM_ENDPOINT = ""; // Example format: https://formspree.io/f/xxxxxxxx
+const FORM_ENDPOINT = "https://formspree.io/f/mbgylajq"; // Example format: https://formspree.io/f/xxxxxxxx
 
 const form = document.getElementById("access-form");
 const result = document.getElementById("result");
