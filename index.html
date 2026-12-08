@@ -1,28 +1,1443 @@
-<!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#080808"><title>VIRUS X — ACCESS TERMINAL</title>
-<link rel="stylesheet" href="style.css?v=2">
-</head><body>
-<div class="scanlines" aria-hidden="true"></div><main class="shell">
-<header class="topbar"><a class="brand" href="#">VIRUS<span> X</span></a><span class="status"><i></i> SYSTEM ONLINE</span></header>
-<section class="hero" id="entry-screen">
-<p class="eyebrow">PRIVATE ACCESS INTERFACE // VX-01</p>
-<h1>IDENTITY<span> ACCESS</span><br>TERMINAL</h1><p class="intro">A voluntary contact request interface.</p><div class="rule"></div>
-<form id="access-form">
-<label for="phone">PHONE NUMBER</label>
-<input id="phone" name="phone_number" type="tel" inputmode="tel" autocomplete="tel" placeholder="+20 1X XXX XXXX" maxlength="24" required>
-<p class="privacy-note">If you submit, your phone number will be sent to the page owner through Formspree so they can contact you. Do not submit someone else's number.</p>
-<label class="consent"><input id="consent" name="consent" type="checkbox" required><span>I agree to share my own phone number with the page owner for contact purposes.</span></label>
-<button type="submit" id="submit-btn">SUBMIT REQUEST <span>↗</span></button></form>
-<p id="error" class="error" role="alert" hidden></p></section>
-<section class="hero glitch-screen" id="success-screen" hidden aria-live="polite">
-<p class="eyebrow">VX-01 // TRANSMISSION COMPLETE</p>
-<div class="glitch-wrap"><h1 class="glitch" data-text="VIRUS X">VIRUS X</h1></div>
-<div class="terminal-box"><p class="terminal-line"><span class="prompt">&gt;</span> REQUEST RECEIVED</p>
-<p class="terminal-line"><span class="prompt">&gt;</span> CONTACT FORM SUBMITTED</p>
-<p class="terminal-line muted">&gt; SIMULATED VISUAL EFFECT — NO DEVICE ACCESS</p>
-<div class="progress"><span></span></div><p class="success-copy">Your voluntary contact request was sent successfully.</p></div>
-<button type="button" class="return-btn" id="return-btn">RETURN TO TERMINAL</button></section>
-<footer><span>VIRUS X // CONTROLLED ACCESS</span><span>NO DEVICE ACCESS • NO SECRET COLLECTION</span></footer>
-</main><script src="script.js?v=2"></script></body></html>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#050506">
+
+<title>VIRUS X | Identity Terminal</title>
+
+<style>
+/* =========================================
+   VIRUS X — CORE SYSTEM
+========================================= */
+
+:root {
+    --black: #050506;
+    --dark: #09090c;
+    --red: #c9002b;
+    --red-light: #ff1748;
+    --silver: #d1d1d5;
+    --gray: #777780;
+    --green: #a5b9a8;
+    --font: "Courier New", monospace;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+    background: var(--black);
+}
+
+body {
+    min-height: 100vh;
+    background:
+        radial-gradient(
+            ellipse at 50% 30%,
+            rgba(100,0,20,.13),
+            transparent 60%
+        ),
+        #050506;
+    color: var(--silver);
+    font-family: var(--font);
+    overflow-x: hidden;
+}
+
+/* =========================================
+   ATMOSPHERE
+========================================= */
+
+.noise {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 100;
+    opacity: .12;
+
+    background-image:
+        repeating-linear-gradient(
+            0deg,
+            transparent,
+            transparent 3px,
+            rgba(255,255,255,.035) 4px
+        );
+}
+
+.vignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 99;
+
+    background:
+        radial-gradient(
+            ellipse,
+            transparent 30%,
+            rgba(0,0,0,.8) 100%
+        );
+}
+
+.ambient-light {
+    position: fixed;
+    width: 500px;
+    height: 500px;
+    left: 50%;
+    top: -350px;
+    transform: translateX(-50%);
+
+    background: rgba(180,0,35,.12);
+    filter: blur(120px);
+    pointer-events: none;
+}
+
+/* =========================================
+   MAIN LAYOUT
+========================================= */
+
+.container {
+    width: min(920px, 94%);
+    min-height: 100vh;
+    margin: auto;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 35px 0;
+}
+
+.terminal-frame {
+    width: 100%;
+    position: relative;
+
+    border: 1px solid rgba(180,20,50,.38);
+
+    background:
+        linear-gradient(
+            145deg,
+            rgba(15,10,12,.98),
+            rgba(4,4,5,.99)
+        );
+
+    box-shadow:
+        0 0 60px rgba(120,0,30,.12),
+        inset 0 0 50px rgba(255,255,255,.008);
+}
+
+.topbar {
+    min-height: 65px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    padding: 0 28px;
+
+    border-bottom: 1px solid rgba(255,255,255,.10);
+}
+
+.logo {
+    font-family: Arial, sans-serif;
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: 5px;
+    color: white;
+}
+
+.logo span {
+    color: var(--red-light);
+}
+
+.online {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    color: #aaa;
+    font-size: 10px;
+    letter-spacing: 3px;
+}
+
+.online-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+
+    background: var(--red-light);
+    box-shadow: 0 0 15px var(--red-light);
+
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0%,100% { opacity: .4; }
+    50% { opacity: 1; }
+}
+
+/* =========================================
+   PAGE CONTENT
+========================================= */
+
+.content {
+    width: min(650px, 88%);
+    margin: auto;
+    padding: 65px 0;
+}
+
+.eyebrow {
+    font-size: 10px;
+    color: #a82c46;
+    letter-spacing: 5px;
+    margin-bottom: 25px;
+}
+
+h1 {
+    font-family: Arial, sans-serif;
+    font-size: clamp(48px, 9vw, 88px);
+    font-weight: 900;
+    line-height: .95;
+    letter-spacing: -3px;
+    color: #e8e8e8;
+}
+
+h1 .red {
+    display: block;
+    color: var(--red-light);
+    margin: 8px 0;
+}
+
+.subtitle {
+    margin-top: 25px;
+    margin-bottom: 35px;
+
+    color: #929299;
+    font-size: 12px;
+    line-height: 2;
+}
+
+.separator {
+    height: 1px;
+    margin-bottom: 35px;
+
+    background:
+        linear-gradient(
+            90deg,
+            var(--red),
+            rgba(255,255,255,.1),
+            transparent
+        );
+}
+
+/* =========================================
+   FORM
+========================================= */
+
+.label {
+    display: block;
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: #bbb;
+    margin-bottom: 12px;
+}
+
+.phone-input {
+    width: 100%;
+    height: 60px;
+
+    padding: 0 18px;
+
+    background: rgba(255,255,255,.025);
+
+    border: 1px solid rgba(255,255,255,.2);
+    outline: none;
+
+    color: white;
+    font-family: var(--font);
+    font-size: 15px;
+    letter-spacing: 2px;
+
+    transition: .3s;
+}
+
+.phone-input:focus {
+    border-color: var(--red-light);
+    box-shadow: 0 0 20px rgba(200,0,40,.12);
+}
+
+.description {
+    margin-top: 13px;
+
+    color: #777780;
+    font-size: 10px;
+    line-height: 1.9;
+}
+
+.consent {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+
+    margin: 25px 0;
+
+    font-size: 10px;
+    line-height: 1.8;
+    color: #aaa;
+}
+
+.consent input {
+    margin-top: 3px;
+    accent-color: var(--red);
+    width: 16px;
+    height: 16px;
+}
+
+.submit-button {
+    width: 100%;
+    min-height: 60px;
+
+    border: 1px solid #ef254a;
+
+    background:
+        linear-gradient(
+            100deg,
+            #850018,
+            #d20a31,
+            #850018
+        );
+
+    color: white;
+
+    font-family: var(--font);
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 4px;
+
+    cursor: pointer;
+
+    transition: .3s;
+}
+
+.submit-button:hover {
+    box-shadow: 0 0 35px rgba(220,0,45,.3);
+    filter: brightness(1.15);
+}
+
+.submit-button:disabled {
+    opacity: .55;
+    cursor: wait;
+}
+
+.message {
+    margin-top: 15px;
+    min-height: 20px;
+
+    color: #85858d;
+    font-size: 10px;
+    line-height: 1.8;
+}
+
+.message.error {
+    color: #ff7188;
+}
+
+/* =========================================
+   SIMULATION SCREEN
+========================================= */
+
+#simulation {
+    display: none;
+}
+
+#simulation.active {
+    display: block;
+}
+
+.simulation-heading {
+    font-family: Arial, sans-serif;
+    font-weight: 900;
+    font-size: clamp(32px, 7vw, 58px);
+
+    letter-spacing: 2px;
+    text-transform: uppercase;
+}
+
+.simulation-heading span {
+    color: var(--red-light);
+}
+
+.simulation-description {
+    color: #85858d;
+    font-size: 11px;
+    line-height: 2;
+    margin: 20px 0 35px;
+}
+
+/* =========================================
+   PROGRESS BAR
+========================================= */
+
+.progress-information {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    margin-bottom: 13px;
+
+    font-size: 10px;
+    letter-spacing: 2px;
+}
+
+#percentage {
+    color: var(--red-light);
+    font-size: 15px;
+    font-weight: bold;
+}
+
+.progress-container {
+    height: 14px;
+    padding: 2px;
+
+    background: #09090a;
+    border: 1px solid rgba(220,20,55,.55);
+
+    box-shadow:
+        inset 0 0 10px #000,
+        0 0 15px rgba(180,0,30,.08);
+}
+
+.progress-bar {
+    height: 100%;
+    width: 0%;
+
+    background:
+        linear-gradient(
+            90deg,
+            #780019,
+            #e50036,
+            #ff607d
+        );
+
+    box-shadow: 0 0 15px rgba(255,0,55,.4);
+
+    transition: width .15s linear;
+}
+
+.progress-details {
+    display: flex;
+    justify-content: space-between;
+
+    margin: 12px 0 25px;
+
+    color: #777;
+    font-size: 9px;
+    letter-spacing: 1px;
+}
+
+/* =========================================
+   DIGITAL TERMINAL
+========================================= */
+
+.terminal-window {
+    position: relative;
+
+    height: 240px;
+    overflow: hidden;
+
+    padding: 18px;
+
+    background: #040506;
+
+    border: 1px solid rgba(255,255,255,.13);
+
+    box-shadow: inset 0 0 40px rgba(0,0,0,.9);
+}
+
+.terminal-header {
+    display: flex;
+    justify-content: space-between;
+
+    padding-bottom: 12px;
+    margin-bottom: 15px;
+
+    border-bottom: 1px solid rgba(255,255,255,.08);
+
+    font-size: 9px;
+    color: #777;
+    letter-spacing: 2px;
+}
+
+.terminal-header span:last-child {
+    color: var(--red-light);
+}
+
+.terminal-output {
+    font-size: 10px;
+    line-height: 2;
+
+    color: #9ca49f;
+
+    overflow-wrap: anywhere;
+}
+
+.terminal-output .warning {
+    color: #d94a65;
+}
+
+.terminal-output .success {
+    color: #c1c6c3;
+}
+
+.cursor {
+    display: inline-block;
+    width: 7px;
+    height: 13px;
+
+    background: var(--red-light);
+
+    vertical-align: middle;
+
+    animation: blink .8s infinite;
+}
+
+@keyframes blink {
+    50% { opacity: 0; }
+}
+
+/* =========================================
+   GLITCH
+========================================= */
+
+.glitch-effect {
+    animation: glitch .3s steps(2,end) 3;
+}
+
+@keyframes glitch {
+    0% {
+        transform: translate(0);
+        filter: none;
+    }
+
+    25% {
+        transform: translate(3px,-1px);
+        filter: drop-shadow(-3px 0 red);
+    }
+
+    50% {
+        transform: translate(-3px,1px);
+        filter: drop-shadow(3px 0 white);
+    }
+
+    75% {
+        transform: translate(1px,0);
+    }
+
+    100% {
+        transform: translate(0);
+        filter: none;
+    }
+}
+
+/* =========================================
+   SCAN EFFECT
+========================================= */
+
+.scan-effect {
+    position: absolute;
+    inset: 0;
+
+    pointer-events: none;
+
+    background:
+        linear-gradient(
+            transparent 45%,
+            rgba(190,0,40,.07) 50%,
+            transparent 55%
+        );
+
+    background-size: 100% 200%;
+
+    animation: scan 5s linear infinite;
+}
+
+@keyframes scan {
+    from { background-position: 0 -100%; }
+    to { background-position: 0 200%; }
+}
+
+/* =========================================
+   COMPLETION
+========================================= */
+
+.completion {
+    display: none;
+
+    margin-top: 25px;
+    padding: 30px 20px;
+
+    text-align: center;
+
+    border: 1px solid rgba(220,20,55,.45);
+
+    background:
+        linear-gradient(
+            120deg,
+            rgba(100,0,20,.15),
+            rgba(255,255,255,.01)
+        );
+}
+
+.completion.show {
+    display: block;
+    animation: appear 1s ease;
+}
+
+@keyframes appear {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.completion h2 {
+    font-family: Arial, sans-serif;
+    color: var(--red-light);
+
+    font-size: clamp(25px,5vw,38px);
+    letter-spacing: 3px;
+
+    margin-bottom: 18px;
+}
+
+.completion p {
+    color: #aaa;
+    font-size: 10px;
+    line-height: 2;
+}
+
+.completion .disclaimer {
+    margin-top: 18px;
+    color: #777;
+    font-size: 9px;
+}
+
+/* =========================================
+   FOOTER
+========================================= */
+
+.footer {
+    min-height: 55px;
+
+    padding: 15px 28px;
+
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+
+    border-top: 1px solid rgba(255,255,255,.1);
+
+    color: #666;
+    font-size: 9px;
+    letter-spacing: 2px;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media(max-width:600px) {
+
+    .container {
+        width: 96%;
+    }
+
+    .content {
+        width: 88%;
+        padding: 48px 0;
+    }
+
+    .topbar {
+        padding: 0 18px;
+    }
+
+    .logo {
+        font-size: 18px;
+    }
+
+    .online {
+        font-size: 8px;
+        letter-spacing: 1px;
+    }
+
+    .footer {
+        font-size: 7px;
+        letter-spacing: 1px;
+        padding: 15px;
+    }
+
+    .terminal-window {
+        height: 220px;
+    }
+}
+
+@media(prefers-reduced-motion:reduce) {
+    *, *::before, *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="noise"></div>
+<div class="vignette"></div>
+<div class="ambient-light"></div>
+
+<main class="container">
+
+<section class="terminal-frame">
+
+<!-- HEADER -->
+
+<header class="topbar">
+
+    <div class="logo">
+        VIRUS <span>X</span>
+    </div>
+
+    <div class="online">
+        <span class="online-dot"></span>
+        SYSTEM ONLINE
+    </div>
+
+</header>
+
+
+<!-- =====================================
+     SCREEN 01 — IDENTITY ACCESS
+===================================== -->
+
+<section class="content" id="entry">
+
+    <div class="eyebrow">
+        PRIVATE ACCESS INTERFACE // VX-01
+    </div>
+
+    <h1>
+        IDENTITY
+        <span class="red">ACCESS</span>
+        TERMINAL
+    </h1>
+
+    <p class="subtitle">
+        A secure contact request interface.<br>
+        Controlled access // Authorized submission.
+    </p>
+
+    <div class="separator"></div>
+
+    <form id="contactForm">
+
+        <label class="label" for="phone">
+            PHONE NUMBER
+        </label>
+
+        <input
+            class="phone-input"
+            type="tel"
+            id="phone"
+            name="phone"
+            placeholder="+20..."
+            autocomplete="tel"
+            inputmode="tel"
+            maxlength="22"
+            required
+        >
+
+        <p class="description">
+            Your number will only be sent if you choose
+            to submit this form. It will be shared with
+            the page owner for contact purposes.
+        </p>
+
+        <label class="consent">
+
+            <input
+                type="checkbox"
+                name="consent"
+                value="yes"
+                id="consent"
+                required
+            >
+
+            <span>
+                I agree to share my phone number with
+                the page owner for contact purposes.
+                The next screen is a visual simulation.
+            </span>
+
+        </label>
+
+        <input
+            type="hidden"
+            name="_subject"
+            value="VIRUS X - New Contact Request"
+        >
+
+        <input
+            type="text"
+            name="_gotcha"
+            tabindex="-1"
+            autocomplete="off"
+            style="position:absolute;left:-9999px"
+        >
+
+        <button
+            type="submit"
+            class="submit-button"
+            id="submitButton"
+        >
+            CONFIRM ACCESS
+        </button>
+
+        <p class="message" id="formMessage" role="status">
+            NO DEVICE ACCESS // NO SECRET COLLECTION
+        </p>
+
+    </form>
+
+</section>
+
+
+<!-- =====================================
+     SCREEN 02 — VISUAL SIMULATION
+===================================== -->
+
+<section class="content" id="simulation">
+
+    <div class="eyebrow">
+        VIRUS X // SIMULATION VX-02
+    </div>
+
+    <h2 class="simulation-heading">
+        SYSTEM
+        <span>SIMULATION</span>
+    </h2>
+
+    <p class="simulation-description">
+        Visual diagnostic sequence initiated.<br>
+        Rendering digital interface elements...
+    </p>
+
+    <!-- PROGRESS -->
+
+    <div class="progress-information">
+
+        <span id="progressStatus">
+            INITIALIZING SEQUENCE
+        </span>
+
+        <span id="percentage">
+            0%
+        </span>
+
+    </div>
+
+    <div
+        class="progress-container"
+        role="progressbar"
+        aria-label="Simulation progress"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="0"
+        id="progressContainer"
+    >
+
+        <div
+            class="progress-bar"
+            id="progressBar"
+        ></div>
+
+    </div>
+
+    <div class="progress-details">
+
+        <span id="phase">
+            PHASE 01 // INITIALIZATION
+        </span>
+
+        <span>
+            VX-01
+        </span>
+
+    </div>
+
+
+    <!-- DIGITAL TERMINAL -->
+
+    <div class="terminal-window">
+
+        <div class="scan-effect"></div>
+
+        <div class="terminal-header">
+
+            <span>VIRUS X // TERMINAL</span>
+
+            <span>LIVE SIMULATION</span>
+
+        </div>
+
+        <div
+            class="terminal-output"
+            id="terminalOutput"
+            aria-live="polite"
+        ></div>
+
+        <span class="cursor"></span>
+
+    </div>
+
+
+    <!-- FINAL MESSAGE -->
+
+    <div class="completion" id="completion">
+
+        <h2>
+            SYSTEM ANALYSIS COMPLETE
+        </h2>
+
+        <p>
+            VIRUS X // VISUAL SEQUENCE FINISHED<br>
+            Digital simulation completed successfully.
+        </p>
+
+        <p class="disclaimer">
+            This was a visual simulation only.
+            No device was accessed, scanned,
+            changed, or hacked.
+        </p>
+
+    </div>
+
+</section>
+
+
+<!-- FOOTER -->
+
+<footer class="footer">
+
+    <span>VIRUS X // CONTROLLED ACCESS</span>
+
+    <span>NO DEVICE ACCESS</span>
+
+</footer>
+
+</section>
+</main>
+
+
+<script>
+
+/* =========================================
+   VIRUS X — CONFIGURATION
+========================================= */
+
+// Formspree endpoint
+const FORMSPREE_URL =
+"https://formspree.io/f/mbgylajq";
+
+
+/* =========================================
+   ELEMENT REFERENCES
+========================================= */
+
+const form =
+document.getElementById("contactForm");
+
+const entry =
+document.getElementById("entry");
+
+const simulation =
+document.getElementById("simulation");
+
+const submitButton =
+document.getElementById("submitButton");
+
+const formMessage =
+document.getElementById("formMessage");
+
+const progressBar =
+document.getElementById("progressBar");
+
+const percentage =
+document.getElementById("percentage");
+
+const progressStatus =
+document.getElementById("progressStatus");
+
+const progressContainer =
+document.getElementById("progressContainer");
+
+const phase =
+document.getElementById("phase");
+
+const terminalOutput =
+document.getElementById("terminalOutput");
+
+const completion =
+document.getElementById("completion");
+
+
+/* =========================================
+   UTILITIES
+========================================= */
+
+const delay = milliseconds => {
+
+    return new Promise(resolve => {
+
+        setTimeout(resolve, milliseconds);
+
+    });
+
+};
+
+
+/* =========================================
+   TERMINAL LOG SYSTEM
+========================================= */
+
+const terminalMessages = [
+
+    {
+        text: "[VX] Initializing visual environment...",
+        type: "success"
+    },
+
+    {
+        text: "[SYS] Loading interface components...",
+        type: "success"
+    },
+
+    {
+        text: "[VX] Establishing simulation session...",
+        type: "success"
+    },
+
+    {
+        text: "[SYS] Rendering digital data layers...",
+        type: "success"
+    },
+
+    {
+        text: "[VX] Synchronizing visual modules...",
+        type: "success"
+    },
+
+    {
+        text: "[SYS] Simulated diagnostic sequence active.",
+        type: "warning"
+    },
+
+    {
+        text: "[VX] Processing final visual sequence...",
+        type: "success"
+    },
+
+    {
+        text: "[SYS] Device connection: NONE.",
+        type: "warning"
+    }
+
+];
+
+
+function writeTerminal(text, type = "") {
+
+    const line = document.createElement("div");
+
+    line.textContent = text;
+
+    if(type) {
+
+        line.className = type;
+
+    }
+
+    terminalOutput.appendChild(line);
+
+    // Keep the terminal visually clean
+
+    while(terminalOutput.children.length > 9) {
+
+        terminalOutput.removeChild(
+            terminalOutput.firstChild
+        );
+
+    }
+
+}
+
+
+/* =========================================
+   TYPEWRITER EFFECT
+========================================= */
+
+async function typeTerminal(text, type = "") {
+
+    const line = document.createElement("div");
+
+    if(type) {
+
+        line.className = type;
+
+    }
+
+    terminalOutput.appendChild(line);
+
+    for(let i = 0; i < text.length; i++) {
+
+        line.textContent += text[i];
+
+        await delay(9);
+
+    }
+
+    while(terminalOutput.children.length > 9) {
+
+        terminalOutput.removeChild(
+            terminalOutput.firstChild
+        );
+
+    }
+
+}
+
+
+/* =========================================
+   INITIAL TERMINAL SEQUENCE
+========================================= */
+
+async function initializeTerminal() {
+
+    terminalOutput.innerHTML = "";
+
+    for(const item of terminalMessages) {
+
+        await typeTerminal(
+            item.text,
+            item.type
+        );
+
+        await delay(180);
+
+    }
+
+}
+
+
+/* =========================================
+   PROGRESS ENGINE
+========================================= */
+
+function updateProgress(value) {
+
+    progressBar.style.width = value + "%";
+
+    percentage.textContent = value + "%";
+
+    progressContainer.setAttribute(
+        "aria-valuenow",
+        value
+    );
+
+}
+
+
+/* =========================================
+   PHASE CONTROLLER
+========================================= */
+
+function updatePhase(value) {
+
+    if(value < 30) {
+
+        progressStatus.textContent =
+        "INITIALIZING SYSTEM";
+
+        phase.textContent =
+        "PHASE 01 // INITIALIZATION";
+
+    }
+
+    else if(value < 65) {
+
+        progressStatus.textContent =
+        "RENDERING DIGITAL DATA";
+
+        phase.textContent =
+        "PHASE 02 // DATA RENDER";
+
+    }
+
+    else if(value < 90) {
+
+        progressStatus.textContent =
+        "PROCESSING VISUAL MODULES";
+
+        phase.textContent =
+        "PHASE 03 // PROCESSING";
+
+    }
+
+    else {
+
+        progressStatus.textContent =
+        "FINAL VERIFICATION";
+
+        phase.textContent =
+        "PHASE 04 // FINALIZATION";
+
+    }
+
+}
+
+
+/* =========================================
+   GLITCH ENGINE
+========================================= */
+
+async function triggerGlitch() {
+
+    simulation.classList.add("glitch-effect");
+
+    await delay(950);
+
+    simulation.classList.remove("glitch-effect");
+
+}
+
+
+/* =========================================
+   MAIN SIMULATION
+========================================= */
+
+async function startSimulation() {
+
+    // Hide the original form
+
+    entry.style.display = "none";
+
+    // Show simulation
+
+    simulation.classList.add("active");
+
+    await triggerGlitch();
+
+    // Initial terminal sequence
+
+    await initializeTerminal();
+
+
+    // Progress from 0 to 99
+
+    for(let i = 0; i <= 99; i++) {
+
+        updateProgress(i);
+
+        updatePhase(i);
+
+        if(i === 25) {
+
+            writeTerminal(
+                "[VX] Visual layer synchronized.",
+                "success"
+            );
+
+        }
+
+        if(i === 48) {
+
+            writeTerminal(
+                "[SYS] Rendering sequence continues...",
+                "success"
+            );
+
+        }
+
+        if(i === 70) {
+
+            writeTerminal(
+                "[VX] Final interface preparation...",
+                "warning"
+            );
+
+            await triggerGlitch();
+
+        }
+
+        if(i === 90) {
+
+            writeTerminal(
+                "[SYS] Final verification pending...",
+                "warning"
+            );
+
+        }
+
+        await delay(75);
+
+    }
+
+
+    // =====================================
+    // REALISTIC 99% HOLD
+    // =====================================
+
+    updateProgress(99);
+
+    progressStatus.textContent =
+    "FINAL VERIFICATION";
+
+    phase.textContent =
+    "PHASE 04 // HOLDING";
+
+    writeTerminal(
+        "[VX] Waiting for final visual verification...",
+        "warning"
+    );
+
+    await delay(2800);
+
+
+    // =====================================
+    // COMPLETE 100%
+    // =====================================
+
+    updateProgress(100);
+
+    progressStatus.textContent =
+    "SEQUENCE COMPLETE";
+
+    phase.textContent =
+    "COMPLETE // VX-01";
+
+    await triggerGlitch();
+
+    writeTerminal(
+        "[SYS] Simulation completed successfully.",
+        "success"
+    );
+
+    await delay(700);
+
+
+    // Final screen
+
+    completion.classList.add("show");
+
+}
+
+
+/* =========================================
+   FORM SUBMISSION
+========================================= */
+
+form.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    if(!form.reportValidity()) {
+
+        return;
+
+    }
+
+    submitButton.disabled = true;
+
+    submitButton.textContent =
+    "SUBMITTING REQUEST...";
+
+    formMessage.className = "message";
+
+    formMessage.textContent =
+    "Sending contact request...";
+
+    try {
+
+        const response = await fetch(
+            FORMSPREE_URL,
+            {
+                method: "POST",
+
+                body: new FormData(form),
+
+                headers: {
+                    "Accept": "application/json"
+                }
+            }
+        );
+
+
+        if(!response.ok) {
+
+            throw new Error(
+                "Form submission failed. Please try again."
+            );
+
+        }
+
+
+        // Only proceed after successful submission
+
+        submitButton.textContent =
+        "REQUEST RECEIVED";
+
+        formMessage.textContent =
+        "Request received. Starting visual sequence...";
+
+        await delay(700);
+
+        await startSimulation();
+
+
+    }
+
+    catch(error) {
+
+        formMessage.className =
+        "message error";
+
+        formMessage.textContent =
+        error.message ||
+        "Connection error. Please try again.";
+
+        submitButton.disabled = false;
+
+        submitButton.textContent =
+        "TRY AGAIN";
+
+    }
+
+});
+
+
+/* =========================================
+   END OF VIRUS X CORE
+========================================= */
+
+</script>
+
+</body>
+</html>
