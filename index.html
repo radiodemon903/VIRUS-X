@@ -118,12 +118,113 @@ body::after {
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* Fast digital glitch bursts */
 @keyframes glitch {
-  0%,100% { transform: translate(0); }
-  20% { transform: translate(-2px, 1px); }
-  40% { transform: translate(2px, -1px); }
-  60% { transform: translate(-1px, 0); }
-  80% { transform: translate(1px, 1px); }
+  0%, 76%, 78%, 100% {
+    transform: translate(0, 0) skew(0);
+    text-shadow: none;
+    filter: none;
+  }
+
+  77% {
+    transform: translate(-5px, 1px) skew(-2deg);
+    text-shadow: 4px 0 #ed102c, -4px 0 #ddd;
+  }
+
+  77.5% {
+    transform: translate(5px, -1px) skew(2deg);
+    text-shadow: -5px 0 #ed102c, 5px 0 #ddd;
+  }
+
+  78.5% {
+    transform: translate(-3px, 0) skew(-1deg);
+    text-shadow: 3px 0 #ed102c, -3px 0 #ddd;
+  }
+
+  79% {
+    transform: translate(0, 0);
+    text-shadow: none;
+  }
+
+  89% {
+    transform: translate(0, 0);
+    text-shadow: none;
+  }
+
+  89.5% {
+    transform: translate(4px, 0) skew(2deg);
+    text-shadow: -4px 0 #ed102c, 4px 0 #ddd;
+  }
+
+  90% {
+    transform: translate(-4px, 1px) skew(-2deg);
+    text-shadow: 5px 0 #ed102c, -5px 0 #ddd;
+  }
+
+  90.5% {
+    transform: translate(2px, -1px);
+    text-shadow: -3px 0 #ed102c, 3px 0 #ddd;
+  }
+
+  91% {
+    transform: translate(0, 0);
+    text-shadow: none;
+  }
+}
+
+/* Quick horizontal digital slices */
+@keyframes glitchTop {
+  0%, 76%, 79%, 89%, 92%, 100% {
+    clip-path: inset(0 0 100% 0);
+    transform: translate(0);
+  }
+  77% {
+    clip-path: inset(12% 0 70% 0);
+    transform: translate(-7px, 0);
+  }
+  77.5% {
+    clip-path: inset(42% 0 40% 0);
+    transform: translate(7px, 0);
+  }
+  78% {
+    clip-path: inset(72% 0 12% 0);
+    transform: translate(-4px, 0);
+  }
+  90% {
+    clip-path: inset(25% 0 55% 0);
+    transform: translate(6px, 0);
+  }
+  91% {
+    clip-path: inset(55% 0 25% 0);
+    transform: translate(-6px, 0);
+  }
+}
+
+@keyframes glitchBottom {
+  0%, 76%, 79%, 89%, 92%, 100% {
+    clip-path: inset(100% 0 0 0);
+    transform: translate(0);
+  }
+  77% {
+    clip-path: inset(65% 0 15% 0);
+    transform: translate(7px, 0);
+  }
+  77.5% {
+    clip-path: inset(20% 0 60% 0);
+    transform: translate(-7px, 0);
+  }
+  78% {
+    clip-path: inset(48% 0 35% 0);
+    transform: translate(4px, 0);
+  }
+  90% {
+    clip-path: inset(60% 0 20% 0);
+    transform: translate(-6px, 0);
+  }
+  91% {
+    clip-path: inset(15% 0 65% 0);
+    transform: translate(6px, 0);
+  }
 }
 
 header {
@@ -191,7 +292,7 @@ main {
   letter-spacing: clamp(3px, 1vw, 12px);
   line-height: 1.15;
   text-shadow: 0 0 28px rgba(255,255,255,.08);
-  animation: flicker 8s infinite;
+  animation: flicker 8s infinite, glitch 3.2s steps(1,end) infinite;
 }
 
 .logo .virus { color: #f0f0f0; }
@@ -459,15 +560,36 @@ input[type="tel"]:focus {
 }
 
 .final-mark {
+  position: relative;
   font-family: Orbitron, sans-serif;
   font-size: clamp(35px, 8vw, 75px);
   font-weight: 900;
   color: #eee;
   letter-spacing: 5px;
-  animation: glitch 4s infinite;
+  animation: glitch 2.4s steps(1,end) infinite;
 }
 
 .final-mark span { color: var(--red-bright); }
+
+.final-mark::before,
+.final-mark::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  pointer-events: none;
+  opacity: .8;
+}
+
+.final-mark::before {
+  color: #ed102c;
+  animation: glitchTop 2.4s steps(1,end) infinite;
+}
+
+.final-mark::after {
+  color: #eee;
+  animation: glitchBottom 2.4s steps(1,end) infinite;
+}
 
 .final-message {
   margin-top: 30px;
@@ -649,7 +771,7 @@ footer {
 </section>
 
 <section id="finalScreen">
-  <div class="final-mark">VIRUS <span>X</span></div>
+  <div class="final-mark" data-text="VIRUS X">VIRUS <span>X</span></div>
 
   <div class="final-message">
     CONNECTION TERMINATED
@@ -711,15 +833,15 @@ let simulationStarted = false;
 
 
 /* =====================================
-   CONTINUOUS AMBIENT AUDIO ENGINE
-   Deep electronic hum + wavering whine
-   No beeps and no external audio files
+   VIRUS X DIGITAL AUDIO ENGINE
+   Clear retro-computer style tones
+   Repeating two-tone electronic pattern
    ===================================== */
 
 let audioContext = null;
 let masterGain = null;
 let ambientOscillators = [];
-let audioLFOs = [];
+let beepTimer = null;
 let soundEnabled = false;
 
 function startSound() {
@@ -734,145 +856,50 @@ function startSound() {
   }
 
   try {
-    // Create the audio context directly from the button interaction.
     audioContext = new AudioContextClass();
 
     const now = audioContext.currentTime;
 
-    // Main volume control.
     masterGain = audioContext.createGain();
     masterGain.gain.setValueAtTime(0.0001, now);
     masterGain.connect(audioContext.destination);
 
-    // Keep the overall sound moderate.
-    masterGain.gain.setTargetAtTime(
-      0.42,
-      now,
-      1.8
-    );
-
-    /* ---------------------------------
-       Layer 1: Deep continuous electrical hum
-       --------------------------------- */
-
-    const humOscillator = audioContext.createOscillator();
-    const humGain = audioContext.createGain();
-
-    humOscillator.type = "sine";
-    humOscillator.frequency.setValueAtTime(52, now);
-
-    humGain.gain.setValueAtTime(0.19, now);
-
-    humOscillator.connect(humGain);
-    humGain.connect(masterGain);
-    humOscillator.start(now);
-
-    ambientOscillators.push(humOscillator);
-
-    /* ---------------------------------
-       Layer 2: Low electronic vibration
-       --------------------------------- */
-
-    const vibrationOscillator = audioContext.createOscillator();
-    const vibrationGain = audioContext.createGain();
-
-    vibrationOscillator.type = "triangle";
-    vibrationOscillator.frequency.setValueAtTime(104, now);
-
-    vibrationGain.gain.setValueAtTime(0.055, now);
-
-    vibrationOscillator.connect(vibrationGain);
-    vibrationGain.connect(masterGain);
-    vibrationOscillator.start(now);
-
-    ambientOscillators.push(vibrationOscillator);
-
-    /* ---------------------------------
-       Layer 3: Continuous wavering whine
-       --------------------------------- */
-
-    const whineOscillator = audioContext.createOscillator();
-    const whineGain = audioContext.createGain();
-
-    whineOscillator.type = "sine";
-    whineOscillator.frequency.setValueAtTime(185, now);
-
-    whineGain.gain.setValueAtTime(0.045, now);
-
-    // Smooth low-frequency movement makes the tone gently rise and fall.
-    const whineLFO = audioContext.createOscillator();
-    const whineLFOGain = audioContext.createGain();
-
-    whineLFO.type = "sine";
-    whineLFO.frequency.setValueAtTime(0.16, now);
-    whineLFOGain.gain.setValueAtTime(24, now);
-
-    whineLFO.connect(whineLFOGain);
-    whineLFOGain.connect(whineOscillator.frequency);
-
-    whineOscillator.connect(whineGain);
-    whineGain.connect(masterGain);
-
-    whineOscillator.start(now);
-    whineLFO.start(now);
-
-    ambientOscillators.push(whineOscillator);
-    audioLFOs.push(whineLFO);
-
-    /* ---------------------------------
-       Layer 4: Subtle secondary resonance
-       --------------------------------- */
-
-    const resonanceOscillator = audioContext.createOscillator();
-    const resonanceGain = audioContext.createGain();
-
-    resonanceOscillator.type = "triangle";
-    resonanceOscillator.frequency.setValueAtTime(278, now);
-
-    resonanceGain.gain.setValueAtTime(0.018, now);
-
-    const resonanceLFO = audioContext.createOscillator();
-    const resonanceLFOGain = audioContext.createGain();
-
-    resonanceLFO.type = "sine";
-    resonanceLFO.frequency.setValueAtTime(0.09, now);
-    resonanceLFOGain.gain.setValueAtTime(12, now);
-
-    resonanceLFO.connect(resonanceLFOGain);
-    resonanceLFOGain.connect(resonanceOscillator.frequency);
-
-    resonanceOscillator.connect(resonanceGain);
-    resonanceGain.connect(masterGain);
-
-    resonanceOscillator.start(now);
-    resonanceLFO.start(now);
-
-    ambientOscillators.push(resonanceOscillator);
-    audioLFOs.push(resonanceLFO);
-
-    /* ---------------------------------
-       Layer 5: Gentle volume breathing
-       --------------------------------- */
-
-    const volumeLFO = audioContext.createOscillator();
-    const volumeLFOGain = audioContext.createGain();
-
-    volumeLFO.type = "sine";
-    volumeLFO.frequency.setValueAtTime(0.12, now);
-    volumeLFOGain.gain.setValueAtTime(0.025, now);
-
-    volumeLFO.connect(volumeLFOGain);
-    volumeLFOGain.connect(masterGain.gain);
-
-    volumeLFO.start(now);
-    audioLFOs.push(volumeLFO);
-
     soundEnabled = true;
 
-    // Resume audio in browsers that initially suspend audio contexts.
-    audioContext.resume().catch(error => {
-      console.warn("Audio could not resume:", error);
+    // Start the audio context from the user's button interaction.
+    audioContext.resume().then(() => {
+      if (!soundEnabled || !masterGain || !audioContext) return;
+
+      masterGain.gain.cancelScheduledValues(
+        audioContext.currentTime
+      );
+
+      masterGain.gain.setTargetAtTime(
+        0.68,
+        audioContext.currentTime,
+        0.35
+      );
+    }).catch(error => {
+      console.warn("Audio resume failed:", error);
     });
+
+    /* Continuous subtle electronic background tone */
+    const backgroundOscillator = audioContext.createOscillator();
+    const backgroundGain = audioContext.createGain();
+
+    backgroundOscillator.type = "sine";
+    backgroundOscillator.frequency.setValueAtTime(110, now);
+    backgroundGain.gain.setValueAtTime(0.035, now);
+
+    backgroundOscillator.connect(backgroundGain);
+    backgroundGain.connect(masterGain);
+    backgroundOscillator.start(now);
+
+    ambientOscillators.push(backgroundOscillator);
+
+    // Start the clear repeating electronic signal.
+    playDigitalPattern();
+    scheduleDigitalPattern();
 
   } catch (error) {
     console.warn("Audio initialization failed:", error);
@@ -885,8 +912,87 @@ function startSound() {
     audioContext = null;
     masterGain = null;
     ambientOscillators = [];
-    audioLFOs = [];
   }
+}
+
+
+/* =====================================
+   PLAY A TWO-TONE ELECTRONIC PATTERN
+   ===================================== */
+
+function playDigitalTone(frequency, startTime, duration) {
+  if (
+    !soundEnabled ||
+    !audioContext ||
+    !masterGain
+  ) return;
+
+  const oscillator = audioContext.createOscillator();
+  const toneGain = audioContext.createGain();
+
+  oscillator.type = "sine";
+
+  oscillator.frequency.setValueAtTime(
+    frequency,
+    startTime
+  );
+
+  // Clear attack and smooth release.
+  toneGain.gain.setValueAtTime(0.0001, startTime);
+
+  toneGain.gain.exponentialRampToValueAtTime(
+    0.25,
+    startTime + 0.035
+  );
+
+  toneGain.gain.setValueAtTime(
+    0.25,
+    startTime + duration - 0.09
+  );
+
+  toneGain.gain.exponentialRampToValueAtTime(
+    0.0001,
+    startTime + duration
+  );
+
+  oscillator.connect(toneGain);
+  toneGain.connect(masterGain);
+
+  oscillator.start(startTime);
+  oscillator.stop(startTime + duration + 0.02);
+
+  oscillator.onended = () => {
+    oscillator.disconnect();
+    toneGain.disconnect();
+  };
+}
+
+function playDigitalPattern() {
+  if (
+    !soundEnabled ||
+    !audioContext ||
+    audioContext.state !== "running"
+  ) return;
+
+  const now = audioContext.currentTime;
+
+  // Original retro-computer style two-tone signal.
+  // This is not a reproduction of the Daisy Bell melody.
+  playDigitalTone(740, now, 0.48);
+  playDigitalTone(988, now + 0.58, 0.62);
+  playDigitalTone(830, now + 1.35, 0.42);
+}
+
+function scheduleDigitalPattern() {
+  if (!soundEnabled) return;
+
+  beepTimer = setTimeout(() => {
+    if (!soundEnabled) return;
+
+    playDigitalPattern();
+    scheduleDigitalPattern();
+
+  }, 2600);
 }
 
 
@@ -899,10 +1005,14 @@ async function stopSound() {
 
   soundEnabled = false;
 
+  if (beepTimer !== null) {
+    clearTimeout(beepTimer);
+    beepTimer = null;
+  }
+
   const context = audioContext;
   const gain = masterGain;
 
-  // Fade down the continuous sound before closing the context.
   if (gain && context.state !== "closed") {
     try {
       const now = context.currentTime;
@@ -921,7 +1031,6 @@ async function stopSound() {
     }
   }
 
-  // Stop all continuous sound oscillators.
   ambientOscillators.forEach(oscillator => {
     try {
       oscillator.stop();
@@ -929,16 +1038,7 @@ async function stopSound() {
     } catch (_) {}
   });
 
-  // Stop all modulation oscillators.
-  audioLFOs.forEach(oscillator => {
-    try {
-      oscillator.stop();
-      oscillator.disconnect();
-    } catch (_) {}
-  });
-
   ambientOscillators = [];
-  audioLFOs = [];
 
   if (context.state !== "closed") {
     try {
@@ -1126,7 +1226,7 @@ async function runSimulation() {
 
   await wait(1800);
 
-  /* Fade out the continuous ambient audio */
+  /* Fade out the ambient audio */
   await stopSound();
 
   simulation.style.display = "none";
@@ -1162,7 +1262,7 @@ form.addEventListener("submit", async (event) => {
   submitButton.disabled = true;
   submitButton.textContent = "CONNECTING...";
 
-  /* Start continuous audio directly from the visitor's button click */
+  /* Start audio directly from the visitor's button click */
   startSound();
 
   try {
