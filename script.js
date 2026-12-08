@@ -48,7 +48,9 @@ form.addEventListener("submit", async (event) => {
 
     if (!response.ok) throw new Error("Submission failed");
     form.hidden = true;
-    result.hidden = false;
+form.style.display = "none";
+result.hidden = false;
+result.style.display = "block";
   } catch (_) {
     errorBox.textContent = "The request could not be sent. Please try again later.";
     errorBox.hidden = false;
