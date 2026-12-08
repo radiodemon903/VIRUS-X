@@ -711,15 +711,15 @@ let simulationStarted = false;
 
 
 /* =====================================
-   AMBIENT AUDIO ENGINE
-   Generated sound using Web Audio API
-   No external audio files required
+   CONTINUOUS AMBIENT AUDIO ENGINE
+   Deep electronic hum + wavering whine
+   No beeps and no external audio files
    ===================================== */
 
 let audioContext = null;
 let masterGain = null;
 let ambientOscillators = [];
-let beepTimer = null;
+let audioLFOs = [];
 let soundEnabled = false;
 
 function startSound() {
@@ -734,175 +734,194 @@ function startSound() {
   }
 
   try {
+    // Create the audio context directly from the button interaction.
     audioContext = new AudioContextClass();
 
-    masterGain = audioContext.createGain();
-    masterGain.gain.setValueAtTime(
-      0.0001,
-      audioContext.currentTime
-    );
+    const now = audioContext.currentTime;
 
+    // Main volume control.
+    masterGain = audioContext.createGain();
+    masterGain.gain.setValueAtTime(0.0001, now);
     masterGain.connect(audioContext.destination);
 
-    audioContext.resume().then(() => {
-      if (!soundEnabled || !masterGain) return;
+    // Keep the overall sound moderate.
+    masterGain.gain.setTargetAtTime(
+      0.42,
+      now,
+      1.8
+    );
 
-      masterGain.gain.setTargetAtTime(
-        0.12,
-        audioContext.currentTime,
-        1.2
-      );
-    }).catch(error => {
-      console.warn("Audio could not start:", error);
-    });
+    /* ---------------------------------
+       Layer 1: Deep continuous electrical hum
+       --------------------------------- */
 
-    /* Deep ambient electronic hum */
-    const lowOscillator = audioContext.createOscillator();
-    const lowGain = audioContext.createGain();
+    const humOscillator = audioContext.createOscillator();
+    const humGain = audioContext.createGain();
 
-    lowOscillator.type = "sine";
-    lowOscillator.frequency.value = 48;
-    lowGain.gain.value = 0.045;
+    humOscillator.type = "sine";
+    humOscillator.frequency.setValueAtTime(52, now);
 
-    lowOscillator.connect(lowGain);
-    lowGain.connect(masterGain);
-    lowOscillator.start();
+    humGain.gain.setValueAtTime(0.19, now);
 
-    ambientOscillators.push(lowOscillator);
+    humOscillator.connect(humGain);
+    humGain.connect(masterGain);
+    humOscillator.start(now);
 
-    /* Secondary electronic tone */
-    const highOscillator = audioContext.createOscillator();
-    const highGain = audioContext.createGain();
+    ambientOscillators.push(humOscillator);
 
-    highOscillator.type = "triangle";
-    highOscillator.frequency.value = 73;
-    highGain.gain.value = 0.012;
+    /* ---------------------------------
+       Layer 2: Low electronic vibration
+       --------------------------------- */
 
-    highOscillator.connect(highGain);
-    highGain.connect(masterGain);
-    highOscillator.start();
+    const vibrationOscillator = audioContext.createOscillator();
+    const vibrationGain = audioContext.createGain();
 
-    ambientOscillators.push(highOscillator);
+    vibrationOscillator.type = "triangle";
+    vibrationOscillator.frequency.setValueAtTime(104, now);
+
+    vibrationGain.gain.setValueAtTime(0.055, now);
+
+    vibrationOscillator.connect(vibrationGain);
+    vibrationGain.connect(masterGain);
+    vibrationOscillator.start(now);
+
+    ambientOscillators.push(vibrationOscillator);
+
+    /* ---------------------------------
+       Layer 3: Continuous wavering whine
+       --------------------------------- */
+
+    const whineOscillator = audioContext.createOscillator();
+    const whineGain = audioContext.createGain();
+
+    whineOscillator.type = "sine";
+    whineOscillator.frequency.setValueAtTime(185, now);
+
+    whineGain.gain.setValueAtTime(0.045, now);
+
+    // Smooth low-frequency movement makes the tone gently rise and fall.
+    const whineLFO = audioContext.createOscillator();
+    const whineLFOGain = audioContext.createGain();
+
+    whineLFO.type = "sine";
+    whineLFO.frequency.setValueAtTime(0.16, now);
+    whineLFOGain.gain.setValueAtTime(24, now);
+
+    whineLFO.connect(whineLFOGain);
+    whineLFOGain.connect(whineOscillator.frequency);
+
+    whineOscillator.connect(whineGain);
+    whineGain.connect(masterGain);
+
+    whineOscillator.start(now);
+    whineLFO.start(now);
+
+    ambientOscillators.push(whineOscillator);
+    audioLFOs.push(whineLFO);
+
+    /* ---------------------------------
+       Layer 4: Subtle secondary resonance
+       --------------------------------- */
+
+    const resonanceOscillator = audioContext.createOscillator();
+    const resonanceGain = audioContext.createGain();
+
+    resonanceOscillator.type = "triangle";
+    resonanceOscillator.frequency.setValueAtTime(278, now);
+
+    resonanceGain.gain.setValueAtTime(0.018, now);
+
+    const resonanceLFO = audioContext.createOscillator();
+    const resonanceLFOGain = audioContext.createGain();
+
+    resonanceLFO.type = "sine";
+    resonanceLFO.frequency.setValueAtTime(0.09, now);
+    resonanceLFOGain.gain.setValueAtTime(12, now);
+
+    resonanceLFO.connect(resonanceLFOGain);
+    resonanceLFOGain.connect(resonanceOscillator.frequency);
+
+    resonanceOscillator.connect(resonanceGain);
+    resonanceGain.connect(masterGain);
+
+    resonanceOscillator.start(now);
+    resonanceLFO.start(now);
+
+    ambientOscillators.push(resonanceOscillator);
+    audioLFOs.push(resonanceLFO);
+
+    /* ---------------------------------
+       Layer 5: Gentle volume breathing
+       --------------------------------- */
+
+    const volumeLFO = audioContext.createOscillator();
+    const volumeLFOGain = audioContext.createGain();
+
+    volumeLFO.type = "sine";
+    volumeLFO.frequency.setValueAtTime(0.12, now);
+    volumeLFOGain.gain.setValueAtTime(0.025, now);
+
+    volumeLFO.connect(volumeLFOGain);
+    volumeLFOGain.connect(masterGain.gain);
+
+    volumeLFO.start(now);
+    audioLFOs.push(volumeLFO);
 
     soundEnabled = true;
 
-    /* First subtle digital beep */
-    playDigitalBeep();
-
-    /* Schedule irregular electronic beeps */
-    scheduleNextBeep();
+    // Resume audio in browsers that initially suspend audio contexts.
+    audioContext.resume().catch(error => {
+      console.warn("Audio could not resume:", error);
+    });
 
   } catch (error) {
     console.warn("Audio initialization failed:", error);
     soundEnabled = false;
+
+    if (audioContext) {
+      audioContext.close().catch(() => {});
+    }
+
+    audioContext = null;
+    masterGain = null;
+    ambientOscillators = [];
+    audioLFOs = [];
   }
 }
 
-function playDigitalBeep() {
-  if (
-    !soundEnabled ||
-    !audioContext ||
-    !masterGain ||
-    audioContext.state !== "running"
-  ) {
-    return;
-  }
 
-  try {
-    const oscillator = audioContext.createOscillator();
-    const beepGain = audioContext.createGain();
-
-    const frequencies = [620, 740, 880, 1040];
-
-    const frequency =
-      frequencies[
-        Math.floor(Math.random() * frequencies.length)
-      ];
-
-    const now = audioContext.currentTime;
-
-    oscillator.type = "sine";
-
-    oscillator.frequency.setValueAtTime(
-      frequency,
-      now
-    );
-
-    beepGain.gain.setValueAtTime(
-      0.0001,
-      now
-    );
-
-    beepGain.gain.exponentialRampToValueAtTime(
-      0.025,
-      now + 0.025
-    );
-
-    beepGain.gain.exponentialRampToValueAtTime(
-      0.0001,
-      now + 0.2
-    );
-
-    oscillator.connect(beepGain);
-    beepGain.connect(masterGain);
-
-    oscillator.start(now);
-    oscillator.stop(now + 0.22);
-
-    oscillator.onended = () => {
-      oscillator.disconnect();
-      beepGain.disconnect();
-    };
-
-  } catch (error) {
-    console.warn("Beep playback failed:", error);
-  }
-}
-
-function scheduleNextBeep() {
-  if (!soundEnabled) return;
-
-  const delay = 3500 + Math.random() * 3000;
-
-  beepTimer = setTimeout(() => {
-    if (!soundEnabled) return;
-
-    playDigitalBeep();
-    scheduleNextBeep();
-
-  }, delay);
-}
+/* =====================================
+   STOP AUDIO WITH A SMOOTH FADE
+   ===================================== */
 
 async function stopSound() {
-  if (!soundEnabled && !audioContext) return;
+  if (!audioContext) return;
 
   soundEnabled = false;
-
-  if (beepTimer !== null) {
-    clearTimeout(beepTimer);
-    beepTimer = null;
-  }
 
   const context = audioContext;
   const gain = masterGain;
 
-  if (gain && context && context.state !== "closed") {
+  // Fade down the continuous sound before closing the context.
+  if (gain && context.state !== "closed") {
     try {
-      gain.gain.cancelScheduledValues(context.currentTime);
+      const now = context.currentTime;
 
+      gain.gain.cancelScheduledValues(now);
       gain.gain.setTargetAtTime(
         0.0001,
-        context.currentTime,
-        0.2
+        now,
+        0.25
       );
 
-      await wait(800);
+      await wait(1100);
 
     } catch (error) {
       console.warn("Audio fade failed:", error);
     }
   }
 
+  // Stop all continuous sound oscillators.
   ambientOscillators.forEach(oscillator => {
     try {
       oscillator.stop();
@@ -910,9 +929,18 @@ async function stopSound() {
     } catch (_) {}
   });
 
-  ambientOscillators = [];
+  // Stop all modulation oscillators.
+  audioLFOs.forEach(oscillator => {
+    try {
+      oscillator.stop();
+      oscillator.disconnect();
+    } catch (_) {}
+  });
 
-  if (context && context.state !== "closed") {
+  ambientOscillators = [];
+  audioLFOs = [];
+
+  if (context.state !== "closed") {
     try {
       await context.close();
     } catch (error) {
@@ -1098,7 +1126,7 @@ async function runSimulation() {
 
   await wait(1800);
 
-  /* Fade out the ambient audio */
+  /* Fade out the continuous ambient audio */
   await stopSound();
 
   simulation.style.display = "none";
@@ -1134,7 +1162,7 @@ form.addEventListener("submit", async (event) => {
   submitButton.disabled = true;
   submitButton.textContent = "CONNECTING...";
 
-  /* Start audio directly from the visitor's button click */
+  /* Start continuous audio directly from the visitor's button click */
   startSound();
 
   try {
