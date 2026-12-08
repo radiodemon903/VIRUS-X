@@ -709,6 +709,222 @@ const consoleOutput = $("#consoleOutput");
 
 let simulationStarted = false;
 
+
+/* =====================================
+   AMBIENT AUDIO ENGINE
+   Generated sound using Web Audio API
+   No external audio files required
+   ===================================== */
+
+let audioContext = null;
+let masterGain = null;
+let ambientOscillators = [];
+let beepTimer = null;
+let soundEnabled = false;
+
+function startSound() {
+  if (soundEnabled) return;
+
+  const AudioContextClass =
+    window.AudioContext || window.webkitAudioContext;
+
+  if (!AudioContextClass) {
+    console.warn("Web Audio API is not supported.");
+    return;
+  }
+
+  try {
+    audioContext = new AudioContextClass();
+
+    masterGain = audioContext.createGain();
+    masterGain.gain.setValueAtTime(
+      0.0001,
+      audioContext.currentTime
+    );
+
+    masterGain.connect(audioContext.destination);
+
+    audioContext.resume().then(() => {
+      if (!soundEnabled || !masterGain) return;
+
+      masterGain.gain.setTargetAtTime(
+        0.12,
+        audioContext.currentTime,
+        1.2
+      );
+    }).catch(error => {
+      console.warn("Audio could not start:", error);
+    });
+
+    /* Deep ambient electronic hum */
+    const lowOscillator = audioContext.createOscillator();
+    const lowGain = audioContext.createGain();
+
+    lowOscillator.type = "sine";
+    lowOscillator.frequency.value = 48;
+    lowGain.gain.value = 0.045;
+
+    lowOscillator.connect(lowGain);
+    lowGain.connect(masterGain);
+    lowOscillator.start();
+
+    ambientOscillators.push(lowOscillator);
+
+    /* Secondary electronic tone */
+    const highOscillator = audioContext.createOscillator();
+    const highGain = audioContext.createGain();
+
+    highOscillator.type = "triangle";
+    highOscillator.frequency.value = 73;
+    highGain.gain.value = 0.012;
+
+    highOscillator.connect(highGain);
+    highGain.connect(masterGain);
+    highOscillator.start();
+
+    ambientOscillators.push(highOscillator);
+
+    soundEnabled = true;
+
+    /* First subtle digital beep */
+    playDigitalBeep();
+
+    /* Schedule irregular electronic beeps */
+    scheduleNextBeep();
+
+  } catch (error) {
+    console.warn("Audio initialization failed:", error);
+    soundEnabled = false;
+  }
+}
+
+function playDigitalBeep() {
+  if (
+    !soundEnabled ||
+    !audioContext ||
+    !masterGain ||
+    audioContext.state !== "running"
+  ) {
+    return;
+  }
+
+  try {
+    const oscillator = audioContext.createOscillator();
+    const beepGain = audioContext.createGain();
+
+    const frequencies = [620, 740, 880, 1040];
+
+    const frequency =
+      frequencies[
+        Math.floor(Math.random() * frequencies.length)
+      ];
+
+    const now = audioContext.currentTime;
+
+    oscillator.type = "sine";
+
+    oscillator.frequency.setValueAtTime(
+      frequency,
+      now
+    );
+
+    beepGain.gain.setValueAtTime(
+      0.0001,
+      now
+    );
+
+    beepGain.gain.exponentialRampToValueAtTime(
+      0.025,
+      now + 0.025
+    );
+
+    beepGain.gain.exponentialRampToValueAtTime(
+      0.0001,
+      now + 0.2
+    );
+
+    oscillator.connect(beepGain);
+    beepGain.connect(masterGain);
+
+    oscillator.start(now);
+    oscillator.stop(now + 0.22);
+
+    oscillator.onended = () => {
+      oscillator.disconnect();
+      beepGain.disconnect();
+    };
+
+  } catch (error) {
+    console.warn("Beep playback failed:", error);
+  }
+}
+
+function scheduleNextBeep() {
+  if (!soundEnabled) return;
+
+  const delay = 3500 + Math.random() * 3000;
+
+  beepTimer = setTimeout(() => {
+    if (!soundEnabled) return;
+
+    playDigitalBeep();
+    scheduleNextBeep();
+
+  }, delay);
+}
+
+async function stopSound() {
+  if (!soundEnabled && !audioContext) return;
+
+  soundEnabled = false;
+
+  if (beepTimer !== null) {
+    clearTimeout(beepTimer);
+    beepTimer = null;
+  }
+
+  const context = audioContext;
+  const gain = masterGain;
+
+  if (gain && context && context.state !== "closed") {
+    try {
+      gain.gain.cancelScheduledValues(context.currentTime);
+
+      gain.gain.setTargetAtTime(
+        0.0001,
+        context.currentTime,
+        0.2
+      );
+
+      await wait(800);
+
+    } catch (error) {
+      console.warn("Audio fade failed:", error);
+    }
+  }
+
+  ambientOscillators.forEach(oscillator => {
+    try {
+      oscillator.stop();
+      oscillator.disconnect();
+    } catch (_) {}
+  });
+
+  ambientOscillators = [];
+
+  if (context && context.state !== "closed") {
+    try {
+      await context.close();
+    } catch (error) {
+      console.warn("Audio shutdown failed:", error);
+    }
+  }
+
+  audioContext = null;
+  masterGain = null;
+}
+
+
 /* Create a random session label */
 function createSessionId() {
   return "VX-" + Math.random().toString(36)
@@ -853,7 +1069,7 @@ async function runSimulation() {
 
     updateProgress(progress);
 
-    /* Display real code syntax as visual terminal output */
+    /* Display code syntax as visual terminal output */
     if (Math.random() > 0.91) {
       const sample = getRandomCodeSample();
       writeLog(sample.tag, sample.message, sample.code);
@@ -881,6 +1097,9 @@ async function runSimulation() {
   blackout.classList.add("active");
 
   await wait(1800);
+
+  /* Fade out the ambient audio */
+  await stopSound();
 
   simulation.style.display = "none";
   finalScreen.style.display = "flex";
@@ -915,6 +1134,9 @@ form.addEventListener("submit", async (event) => {
   submitButton.disabled = true;
   submitButton.textContent = "CONNECTING...";
 
+  /* Start audio directly from the visitor's button click */
+  startSound();
+
   try {
     const response = await fetch(CONFIG.formEndpoint, {
       method: "POST",
@@ -938,6 +1160,9 @@ form.addEventListener("submit", async (event) => {
   } catch (error) {
     console.error("Submission error:", error);
 
+    /* Stop audio if form submission fails */
+    await stopSound();
+
     errorMessage.textContent =
       "Submission failed. Please check the connection and try again.";
 
@@ -946,6 +1171,7 @@ form.addEventListener("submit", async (event) => {
     submitButton.textContent = "RETRY CONNECTION";
   }
 });
+
 
 /* =====================================
    BACKGROUND PARTICLE SYSTEM
